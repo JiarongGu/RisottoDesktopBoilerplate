@@ -1,0 +1,355 @@
+name: Create Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (e.g., 1.2) - leave empty to use current version'
+        required: false
+        type: string
+      bump:
+        description: 'Version bump type (overrides version input)'
+        required: false
+        type: choice
+        default: 'none'
+        options:
+          - none
+          - minor
+          - major
+      create_tag:
+        description: 'Create git tag'
+        required: false
+        type: boolean
+        default: true
+      draft:
+        description: 'Create as draft (recommended for review before publishing)'
+        required: false
+        type: boolean
+        default: true
+      prerelease:
+        description: 'Mark as pre-release (beta/alpha)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # Required for creating releases and tags
+
+jobs:
+  build-and-release:
+    name: Build and Create Release
+    runs-on: windows-latest
+
+    steps:
+      # ========================================
+      # Step 1: Checkout code
+      # ========================================
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for changelog
+
+      # ========================================
+      # Step 2: Setup .NET
+      # ========================================
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # ========================================
+      # Step 3: Setup Node.js for frontend build
+      # ========================================
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: RisottoDesktop.Client/package-lock.json
+
+      # ========================================
+      # Step 4: Setup MSBuild (for C++ launcher)
+      # ========================================
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      # ========================================
+      # Step 5: Determine version
+      # ========================================
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          # Read current version from .csproj
+          [xml]$csproj = Get-Content "RisottoDesktop\RisottoDesktop.csproj"
+          $currentVersion = $csproj.Project.PropertyGroup.Version | Where-Object { $_ -ne $null } | Select-Object -First 1
+
+          Write-Host "Current version: $currentVersion"
+
+          # Determine final version
+          $finalVersion = $currentVersion
+
+          if ("${{ inputs.bump }}" -ne "none") {
+            # Bump version (using MAJOR.MINOR format)
+            if ($currentVersion -match '^(\d+)\.(\d+)$') {
+              $major = [int]$matches[1]
+              $minor = [int]$matches[2]
+
+              switch ("${{ inputs.bump }}") {
+                "major" {
+                  $major++
+                  $minor = 0
+                }
+                "minor" {
+                  $minor++
+                }
+              }
+
+              $finalVersion = "$major.$minor"
+              Write-Host "Bumped ${{ inputs.bump }}: $currentVersion → $finalVersion"
+            } else {
+              Write-Host "::error::Invalid version format: $currentVersion (expected: X.Y)"
+              exit 1
+            }
+          } elseif ("${{ inputs.version }}" -ne "") {
+            # Manual version override
+            $finalVersion = "${{ inputs.version }}"
+            Write-Host "Manual version: $finalVersion"
+          }
+
+          # Update .csproj if version changed
+          if ($finalVersion -ne $currentVersion) {
+            Write-Host "Updating .csproj to version $finalVersion"
+
+            $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { $_.Version -ne $null } | Select-Object -First 1
+            $propertyGroup.Version = $finalVersion
+            $propertyGroup.AssemblyVersion = "$finalVersion.0"
+            $propertyGroup.FileVersion = "$finalVersion.0"
+            $propertyGroup.InformationalVersion = $finalVersion
+
+            $csproj.Save("$PWD\RisottoDesktop\RisottoDesktop.csproj")
+
+            # Commit version change
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add RisottoDesktop/RisottoDesktop.csproj
+            git commit -m "chore: bump version to $finalVersion"
+            git push
+          }
+
+          # Set outputs
+          "version=$finalVersion" >> $env:GITHUB_OUTPUT
+          "tag=v$finalVersion" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Final version: $finalVersion"
+          Write-Host "Tag: v$finalVersion"
+
+      # ========================================
+      # Step 6: Build frontend
+      # ========================================
+      - name: Build React frontend
+        working-directory: RisottoDesktop.Client
+        run: |
+          npm ci
+          npm run build
+
+      # ========================================
+      # Step 7: Copy frontend to backend
+      # ========================================
+      - name: Copy frontend to wwwroot
+        shell: pwsh
+        run: |
+          $wwwrootPath = "RisottoDesktop\wwwroot"
+          if (Test-Path $wwwrootPath) {
+            Remove-Item -Recurse -Force $wwwrootPath
+          }
+          New-Item -ItemType Directory -Path $wwwrootPath -Force | Out-Null
+          Copy-Item -Path "RisottoDesktop.Client\build\*" -Destination $wwwrootPath -Recurse -Force
+
+      # ========================================
+      # Step 8: Build .NET application (x64)
+      # ========================================
+      - name: Publish .NET application (win-x64)
+        working-directory: RisottoDesktop
+        run: |
+          dotnet publish -c Release -r win-x64 --no-self-contained /p:PublishReadyToRun=true /p:PublishTrimmed=false
+
+      # ========================================
+      # Step 9: Build C++ Launcher (x64)
+      # ========================================
+      - name: Build C++ Launcher (x64)
+        working-directory: RisottoDesktop.Launcher
+        env:
+          CI: true  # Use v143 toolset for GitHub Actions compatibility
+        run: |
+          msbuild Launcher.vcxproj /p:Configuration=Release /p:Platform=x64 /t:Rebuild /m /v:minimal /nologo
+
+      # ========================================
+      # Step 10: Package release (x64)
+      # ========================================
+      - name: Package release artifacts
+        shell: pwsh
+        run: |
+          $publishDir = "RisottoDesktop\bin\Release\net10.0-windows\win-x64\publish"
+          $releaseDir = "release\win-x64"
+
+          # Create release directory
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+
+          # Copy C++ launcher
+          Copy-Item "RisottoDesktop.Launcher\bin\x64\Release\RisottoDesktop Launcher.exe" "$releaseDir\RisottoDesktop Launcher.exe"
+
+          # Copy main application
+          Copy-Item "$publishDir\RisottoDesktop.exe" "$releaseDir\RisottoDesktop.exe"
+
+          # Copy language files
+          if (Test-Path "$publishDir\data\languages") {
+            Copy-Item "$publishDir\data" "$releaseDir\" -Recurse -Force
+          }
+
+          # Copy native libraries
+          if (Test-Path "$publishDir\libs") {
+            Copy-Item "$publishDir\libs" "$releaseDir\" -Recurse -Force
+          }
+
+          # Create zip
+          Compress-Archive -Path "$releaseDir\*" -DestinationPath "release\RisottoDesktop-v${{ steps.version.outputs.version }}-win-x64.zip" -Force
+
+      # ========================================
+      # Step 11: Generate release notes from git log
+      # ========================================
+      - name: Generate release notes
+        id: release_notes
+        shell: pwsh
+        run: |
+          $currentTag = "${{ steps.version.outputs.tag }}"
+
+          # Find previous tag
+          $allTags = git tag --sort=-version:refname | Where-Object { $_ -match '^v\d' }
+          $previousTag = $null
+          foreach ($t in $allTags) {
+            if ($t -ne $currentTag) {
+              $previousTag = $t
+              break
+            }
+          }
+
+          # Get commits between previous tag and HEAD (or all commits if no previous tag)
+          if ($previousTag) {
+            Write-Host "Generating notes: $previousTag..$currentTag"
+            $commits = git log "$previousTag..HEAD" --pretty=format:"%s" --no-merges
+          } else {
+            Write-Host "No previous tag found — using all commits"
+            $commits = git log --pretty=format:"%s" --no-merges
+          }
+
+          # Categorize commits by conventional commit prefix
+          $features = @()
+          $fixes = @()
+          $other = @()
+
+          foreach ($msg in $commits) {
+            if ($msg -match '^feat:\s*(.+)') {
+              $features += $matches[1].Trim()
+            } elseif ($msg -match '^fix:\s*(.+)') {
+              $fixes += $matches[1].Trim()
+            } elseif ($msg -match '^(chore|docs|refactor|style|perf|test|ci):\s*') {
+              # Skip non-user-facing commits
+            } else {
+              $other += $msg
+            }
+          }
+
+          # Build release notes markdown
+          $notes = @()
+
+          if ($features.Count -gt 0) {
+            $notes += "### New Features"
+            $notes += ""
+            foreach ($f in $features) { $notes += "- $f" }
+            $notes += ""
+          }
+
+          if ($fixes.Count -gt 0) {
+            $notes += "### Bug Fixes"
+            $notes += ""
+            foreach ($f in $fixes) { $notes += "- $f" }
+            $notes += ""
+          }
+
+          if ($other.Count -gt 0) {
+            $notes += "### Other Changes"
+            $notes += ""
+            foreach ($f in $other) { $notes += "- $f" }
+            $notes += ""
+          }
+
+          if ($notes.Count -eq 0) {
+            $notes += "No notable changes in this release."
+          }
+
+          # Add install instructions
+          $notes += "---"
+          $notes += ""
+          $notes += "### Installation"
+          $notes += ""
+          $notes += "1. Download ``RisottoDesktop-$currentTag-win-x64.zip``"
+          $notes += "2. Extract to a folder"
+          $notes += "3. Run ``RisottoDesktop Launcher.exe``"
+          $notes += "4. The launcher will automatically install .NET 10 runtime if needed"
+          $notes += ""
+          $notes += "**Requirements**: Windows 10/11 (x64)"
+
+          $releaseNotes = $notes -join "`n"
+          $releaseNotes | Out-File -FilePath "release-notes.md" -Encoding UTF8
+
+          Write-Host "Release notes generated:"
+          Write-Host $releaseNotes
+
+      # ========================================
+      # Step 12: Create git tag (if requested)
+      # ========================================
+      - name: Create git tag
+        if: inputs.create_tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+      # ========================================
+      # Step 13: Create GitHub Release
+      # ========================================
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: RisottoDesktop ${{ steps.version.outputs.tag }}
+          body_path: release-notes.md
+          draft: ${{ inputs.draft }}
+          prerelease: ${{ inputs.prerelease }}
+          files: |
+            release/*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ========================================
+      # Step 14: Summary
+      # ========================================
+      - name: Summary
+        shell: pwsh
+        run: |
+          Write-Host "========================================" -ForegroundColor Cyan
+          Write-Host "  Release Created Successfully!" -ForegroundColor Cyan
+          Write-Host "========================================" -ForegroundColor Cyan
+          Write-Host ""
+          Write-Host "Version: ${{ steps.version.outputs.version }}" -ForegroundColor Yellow
+          Write-Host "Tag: ${{ steps.version.outputs.tag }}" -ForegroundColor Yellow
+          Write-Host "Status: ${{ inputs.draft == true && 'Draft (review and publish manually)' || 'Published' }}" -ForegroundColor Yellow
+          Write-Host ""
+          Write-Host "View release at:" -ForegroundColor Cyan
+          Write-Host "https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag }}" -ForegroundColor White
+          Write-Host ""
+          if ("${{ inputs.draft }}" -eq "true") {
+            Write-Host "DRAFT RELEASE - Review and click 'Publish release' when ready!" -ForegroundColor Yellow
+          }

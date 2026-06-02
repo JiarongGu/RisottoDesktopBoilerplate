@@ -1,0 +1,22 @@
+{
+  "name": "risottodesktop",
+  "version": "1.0.0",
+  "description": "RisottoDesktop — .NET 10 (WinForms + WebView2) + React desktop app boilerplate",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm --prefix RisottoDesktop.Client install",
+    "install:client": "npm --prefix RisottoDesktop.Client install",
+    "start": "concurrently -k -n web,api -c green,blue \"npm:start:web\" \"npm:start:api\"",
+    "start:web": "npm --prefix RisottoDesktop.Client run start",
+    "start:api": "wait-on tcp:127.0.0.1:3000 && cross-env ASPNETCORE_ENVIRONMENT=Development dotnet run --project RisottoDesktop/RisottoDesktop.csproj",
+    "build:client": "npm --prefix RisottoDesktop.Client run build",
+    "build:api": "dotnet build -c Release RisottoDesktop/RisottoDesktop.csproj",
+    "build": "npm run build:client && npm run build:api",
+    "publish": "powershell -ExecutionPolicy Bypass -File ./build-production.ps1"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "wait-on": "^8.0.1"
+  }
+}

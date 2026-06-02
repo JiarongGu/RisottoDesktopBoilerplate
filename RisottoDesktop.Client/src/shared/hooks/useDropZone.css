@@ -1,0 +1,12 @@
+/* useDropZone hook - Generic OS-level drag and drop styles */
+
+/* Default drop class - applied when files are being dragged over the zone */
+[data-theme="dark"] .use-drop-zone-drop {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary-bg-hover) !important;
+}
+
+[data-theme="light"] .use-drop-zone-drop {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary-bg-hover) !important;
+}

@@ -1,0 +1,342 @@
+/**
+ * CompactButton Styles
+ *
+ * Ensures consistent button HEIGHT across all button types and states
+ * Width is flexible based on content
+ * Default size is now 'medium' (32px) for a more compact interface
+ * Theme-aware shadows for better dark mode appearance
+ */
+
+/* Base button styling - enforce consistent height */
+.compact-button.ant-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* Disabled state - Dark theme uses consistent gray appearance for all button variants */
+[data-theme="dark"] .compact-button.ant-btn:disabled,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-disabled,
+[data-theme="dark"] .compact-button.ant-btn:disabled:hover,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-disabled:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Ensure primary button disabled state uses same gray appearance */
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary:disabled,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary.ant-btn-disabled,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary:disabled:hover,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary.ant-btn-disabled:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Ensure danger button disabled state uses same gray appearance */
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous:disabled,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous.ant-btn-disabled,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous:disabled:hover,
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous.ant-btn-disabled:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Ensure warning button disabled state uses same gray appearance */
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning:disabled,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning.ant-btn-disabled,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning:disabled:hover,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning.ant-btn-disabled:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Ensure success button disabled state uses same gray appearance */
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success:disabled,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success.ant-btn-disabled,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success:disabled:hover,
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success.ant-btn-disabled:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Light theme - Better visibility with gray colors instead of opacity */
+[data-theme="light"] .compact-button.ant-btn:disabled,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-disabled,
+[data-theme="light"] .compact-button.ant-btn:disabled:hover,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-disabled:hover {
+  background-color: #f5f5f5 !important;
+  border-color: #d9d9d9 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Light theme - Primary button disabled state */
+[data-theme="light"] .compact-button.ant-btn.ant-btn-primary:disabled,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-primary.ant-btn-disabled,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-primary:disabled:hover,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-primary.ant-btn-disabled:hover {
+  background-color: #f5f5f5 !important;
+  border-color: #d9d9d9 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Light theme - Danger button disabled state */
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous:disabled,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous.ant-btn-disabled,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous:disabled:hover,
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous.ant-btn-disabled:hover {
+  background-color: #f5f5f5 !important;
+  border-color: #d9d9d9 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Light theme - Warning button disabled state */
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning:disabled,
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning.ant-btn-disabled,
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning:disabled:hover,
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning.ant-btn-disabled:hover {
+  background-color: #f5f5f5 !important;
+  border-color: #d9d9d9 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Light theme - Success button disabled state */
+[data-theme="light"] .compact-button.ant-btn.compact-button-success:disabled,
+[data-theme="light"] .compact-button.ant-btn.compact-button-success.ant-btn-disabled,
+[data-theme="light"] .compact-button.ant-btn.compact-button-success:disabled:hover,
+[data-theme="light"] .compact-button.ant-btn.compact-button-success.ant-btn-disabled:hover {
+  background-color: #f5f5f5 !important;
+  border-color: #d9d9d9 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Theme-aware button shadows - very subtle for flat design */
+[data-theme="light"] .compact-button.ant-btn {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.01);
+}
+
+[data-theme="light"] .compact-button.ant-btn:not(:disabled):not(.ant-btn-disabled):hover {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+/* Dark theme - subtle glow/highlight for depth (only for default buttons) */
+[data-theme="dark"] .compact-button.ant-btn {
+  box-shadow: 0 1px 2px rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dark"] .compact-button.ant-btn:not(:disabled):not(.ant-btn-disabled):hover {
+  box-shadow: 0 2px 4px rgba(255, 255, 255, 0.08);
+  border-color: var(--color-primary);
+}
+
+/* Primary button - subtle border and background tint (like danger/warning buttons) */
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary {
+  background: rgba(23, 125, 220, 0.02);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: #3c9ae8;
+  color: #3c9ae8;
+  background: rgba(60, 154, 232, 0.05);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):active {
+  border-color: #177ddc;
+  color: #177ddc;
+  background: rgba(23, 125, 220, 0.08);
+}
+
+/* Danger button - subtle border and background tint (consistent with primary button) */
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous {
+  background: rgba(207, 19, 34, 0.02);
+  border-color: var(--color-error);
+  color: var(--color-error);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: #d9363e !important;
+  color: #d9363e !important;
+  background: rgba(217, 54, 62, 0.05) !important;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):active {
+  border-color: #cf1322 !important;
+  color: #cf1322 !important;
+  background: rgba(207, 19, 34, 0.08) !important;
+}
+
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: #d9363e !important;
+  color: #d9363e !important;
+  background: rgba(217, 54, 62, 0.06) !important;
+}
+
+[data-theme="light"] .compact-button.ant-btn.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):active {
+  border-color: #a8071a !important;
+  color: #a8071a !important;
+  background: rgba(168, 7, 26, 0.1) !important;
+}
+
+/* Warning button - subtle warning style similar to danger button */
+/* Light theme - filled warning button */
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning {
+  background-color: var(--color-warning);
+  border-color: var(--color-warning);
+  color: #fff;
+}
+
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning:not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: #ffc53d;
+  border-color: #ffc53d;
+  color: #fff;
+}
+
+[data-theme="light"] .compact-button.ant-btn.compact-button-warning:not(:disabled):not(.ant-btn-disabled):active {
+  background-color: #d48806;
+  border-color: #d48806;
+  color: #fff;
+}
+
+/* Dark theme - subtle border and background tint (like danger button) */
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning {
+  background: rgba(216, 150, 20, 0.02);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: #e8ab13;
+  color: #e8ab13;
+  background: rgba(232, 171, 19, 0.05);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.compact-button-warning:not(:disabled):not(.ant-btn-disabled):active {
+  border-color: #faad14;
+  color: #faad14;
+  background: rgba(250, 173, 20, 0.08);
+}
+
+/* Success button - subtle success style similar to other buttons */
+/* Light theme - filled success button */
+[data-theme="light"] .compact-button.ant-btn.compact-button-success {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+  color: #fff;
+}
+
+[data-theme="light"] .compact-button.ant-btn.compact-button-success:not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: #73d13d;
+  border-color: #73d13d;
+  color: #fff;
+}
+
+[data-theme="light"] .compact-button.ant-btn.compact-button-success:not(:disabled):not(.ant-btn-disabled):active {
+  background-color: #389e0d;
+  border-color: #389e0d;
+  color: #fff;
+}
+
+/* Dark theme - subtle border and background tint */
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success {
+  background: rgba(73, 170, 25, 0.02);
+  border-color: var(--color-success);
+  color: var(--color-success);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: #5ec232;
+  color: #5ec232;
+  background: rgba(94, 194, 50, 0.05);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .compact-button.ant-btn.compact-button-success:not(:disabled):not(.ant-btn-disabled):active {
+  border-color: #49aa19;
+  color: #49aa19;
+  background: rgba(73, 170, 25, 0.08);
+}
+
+/* Large size - 40px height */
+.compact-button.ant-btn.compact-button-large {
+  height: 40px !important;
+  padding-top: 6.4px !important;
+  padding-bottom: 6.4px !important;
+  font-size: 16px !important;
+  line-height: 1.5715 !important;
+}
+
+/* Medium size (NEW DEFAULT) - 32px height */
+.compact-button.ant-btn.compact-button-medium {
+  height: 32px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  font-size: 14px !important;
+  line-height: 1.5715 !important;
+}
+
+/* Small size - 24px height */
+.compact-button.ant-btn.compact-button-small {
+  height: 24px !important;
+  padding-top: 0px !important;
+  padding-bottom: 0px !important;
+  font-size: 14px !important;
+  line-height: 1.5715 !important;
+}
+
+/* Ensure icon buttons maintain consistent size */
+.compact-button.ant-btn.ant-btn-icon-only.compact-button-large {
+  width: 40px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.compact-button.ant-btn.ant-btn-icon-only.compact-button-medium {
+  width: 32px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.compact-button.ant-btn.ant-btn-icon-only.compact-button-small {
+  width: 24px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+

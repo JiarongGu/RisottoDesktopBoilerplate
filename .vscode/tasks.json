@@ -1,0 +1,39 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "start",
+      "detail": "Run React (Vite) + .NET backend together (npm start)",
+      "type": "shell",
+      "command": "npm start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "start:web",
+      "detail": "Vite dev server only",
+      "type": "shell",
+      "command": "npm run start:web",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "start:api",
+      "detail": ".NET backend only (waits for Vite on :3000)",
+      "type": "shell",
+      "command": "npm run start:api",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "build",
+      "detail": "Production build (client + backend)",
+      "type": "shell",
+      "command": "npm run build",
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Space, Popover } from "antd";
+import { LoadingOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import { useTaskStore } from "../../../../shared/store/taskStore";
+import "./AppStatusBar.css";
+
+// Global app metadata injected by backend
+interface AppMetadata {
+  name: string;
+  version: string;
+}
+
+declare global {
+  interface Window {
+    __APP_METADATA__?: AppMetadata;
+  }
+}
+
+interface AppStatusBarProps {
+  onHelpClick?: () => void;
+}
+
+export const AppStatusBar: React.FC<AppStatusBarProps> = ({ onHelpClick }) => {
+  const { t } = useTranslation();
+  const [appVersion, setAppVersion] = useState("1.0.0");
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // Background tasks — bar reflects the latest added task
+  const tasks = useTaskStore((s) => s.tasks);
+  const taskCount = tasks.length;
+  const latestTask = taskCount > 0 ? tasks[taskCount - 1] : undefined;
+  const latestProgress = latestTask?.progress;
+
+  useEffect(() => {
+    const metadata = window.__APP_METADATA__;
+    if (metadata?.version) {
+      setAppVersion(metadata.version);
+    }
+  }, []);
+
+  const taskPanel = (
+    <div className="app-status-bar-task-panel">
+      <div className="app-status-bar-task-panel-header">
+        {t("statusBar.taskPanel.title")}
+      </div>
+      {taskCount === 0 ? (
+        <div className="app-status-bar-task-panel-empty">
+          {t("statusBar.taskPanel.noTasks")}
+        </div>
+      ) : (
+        <div className="app-status-bar-task-panel-list">
+          {tasks.map((task, idx) => (
+            <React.Fragment key={task.id}>
+              {idx > 0 && <div className="app-status-bar-task-panel-divider" />}
+              <div className="app-status-bar-task-panel-item">
+                <LoadingOutlined spin className="app-status-bar-task-panel-icon" />
+                <span className="app-status-bar-task-panel-label">{task.label}</span>
+                {task.progress !== undefined && (
+                  <span className="app-status-bar-task-panel-progress">{task.progress}%</span>
+                )}
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="app-status-bar" ref={barRef}>
+      <div className="app-status-bar-main">
+        {/* Left: Task area — hover triggers panel above entire footer */}
+        <Popover
+          content={taskPanel}
+          trigger="hover"
+          placement="top"
+          arrow={false}
+          overlayClassName="app-status-bar-task-popover"
+          getPopupContainer={() => barRef.current || document.body}
+        >
+          <div className="app-status-bar-task-area">
+            <div className="app-status-bar-progress-track">
+              {taskCount > 0 ? (
+                latestProgress !== undefined ? (
+                  <div
+                    className="app-status-bar-progress-fill"
+                    style={{ width: `${latestProgress}%` }}
+                  />
+                ) : (
+                  <div className="app-status-bar-progress-indeterminate" />
+                )
+              ) : null}
+            </div>
+          </div>
+        </Popover>
+
+        {/* Right side */}
+        <Space size="large" style={{ marginLeft: "auto" }}>
+          <span
+            className="app-status-bar-version"
+            onClick={onHelpClick}
+          >
+            RisottoDesktop v{appVersion}
+          </span>
+        </Space>
+      </div>
+    </div>
+  );
+};

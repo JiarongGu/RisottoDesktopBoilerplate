@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": ".NET: Debug backend (Vite must be running)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "start:web",
+      "program": "${workspaceFolder}/RisottoDesktop/bin/Debug/net10.0-windows/RisottoDesktop.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/RisottoDesktop",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  ],
+  "compounds": []
+}
