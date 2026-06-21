@@ -1,0 +1,73 @@
+/* PropMatrix — labelled grid harness for the visual library showcase. */
+
+.prop-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vc-s2, 8px);
+  margin-bottom: var(--vc-s5, 24px);
+}
+
+.prop-matrix__title {
+  margin: 0;
+  font-size: var(--vc-fs-body, 14px);
+  font-weight: 600;
+  color: var(--color-text-base);
+}
+
+.prop-matrix__grid {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--vc-s1, 4px);
+  padding: var(--vc-s3, 12px);
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-base, 6px);
+  background: var(--color-bg-container);
+  overflow-x: auto;
+}
+
+.prop-matrix__head-row,
+.prop-matrix__row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--vc-s1, 4px);
+}
+
+.prop-matrix__corner,
+.prop-matrix__row-head {
+  display: flex;
+  align-items: center;
+  min-width: 96px;
+  padding: var(--vc-s1, 4px) var(--vc-s2, 8px);
+  font-size: var(--vc-fs-sm, 12px);
+  font-family: var(--vc-mono, monospace);
+  color: var(--color-text-secondary);
+}
+
+.prop-matrix__corner {
+  font-style: italic;
+}
+
+.prop-matrix__col-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  padding: var(--vc-s1, 4px) var(--vc-s2, 8px);
+  font-size: var(--vc-fs-sm, 12px);
+  font-family: var(--vc-mono, monospace);
+  color: var(--color-text-secondary);
+}
+
+.prop-matrix__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  padding: var(--vc-s2, 8px);
+  border-radius: var(--border-radius-base, 6px);
+}
+
+/* Dark backing for atoms designed to sit on top of artwork/media. */
+.prop-matrix--on-media .prop-matrix__cell {
+  background: #1a1a1a;
+}

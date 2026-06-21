@@ -1,0 +1,24 @@
+.vc-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vc-s2, 8px);
+}
+
+.vc-spinner__ring {
+  display: inline-block;
+  border: 2px solid var(--color-fill-secondary, rgba(128, 128, 128, 0.25));
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: vc-spinner-rotate 0.7s linear infinite;
+}
+
+.vc-spinner__label {
+  font-size: var(--vc-fs-sm, 12px);
+  color: var(--color-text-secondary);
+}
+
+@keyframes vc-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}

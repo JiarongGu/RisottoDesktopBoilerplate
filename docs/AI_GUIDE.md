@@ -1,7 +1,7 @@
 # AI Assistant Guide
 
-**Version:** 7.1
-**Last Updated:** 2026-04-13
+**Version:** 7.2
+**Last Updated:** 2026-06-20
 
 > Mandatory rules are in CLAUDE.md (auto-loaded). This file contains only unique reference content: the skills table, architecture quick-patterns, and documentation map.
 

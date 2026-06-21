@@ -6,6 +6,11 @@ export type ModuleName =
   | 'SETTING'
   | 'SYSTEM'
   | 'DROP_ZONE' // WinForms drop zone overlay management
+  | 'JOBS' // Durable job queue (Process Manager)
+  | 'DOWNLOAD' // HTTP download service
+  | 'SQLITE_ADMIN' // Built-in SQLite DB inspector
+  | 'UPDATE' // Two-phase staged auto-update
+  | 'AI' // AI engine (LLM chat + endpoints)
   | 'NOTE'; // Example feature module (boilerplate). Add your own module names here.
 
 /**

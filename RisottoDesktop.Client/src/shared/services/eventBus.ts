@@ -4,6 +4,8 @@
  */
 
 import type { Note } from "../types/note.types";
+import type { Job, JobProgressEvent } from "../types/job.types";
+import type { AiStreamDelta, AiStreamEnd } from "../types/ai.types";
 
 // Module names matching backend ModuleNames
 export enum Module {
@@ -11,6 +13,11 @@ export enum Module {
   SYSTEM = "SYSTEM",
   DROP_ZONE = "DROP_ZONE",
   SETTING = "SETTING",
+  // Process system: durable job queue (Process Manager). DOWNLOAD has no events of its own —
+  // downloads run as jobs, so progress arrives on the JOBS module.
+  JOBS = "JOBS",
+  // AI engine — streamed chat tokens.
+  AI = "AI",
   // Example feature module (boilerplate). Add your own module names here.
   NOTE = "NOTE",
 }
@@ -42,12 +49,28 @@ export enum NoteEventType {
   DELETED = "DELETED",
 }
 
+// Job event types (Process Manager)
+export enum JobEventType {
+  JOB_UPDATED = "JOB_UPDATED",
+  JOB_PROGRESS = "JOB_PROGRESS",
+  JOBS_CHANGED = "JOBS_CHANGED",
+}
+
+// AI streaming event types
+export enum AiEventType {
+  STREAM_DELTA = "STREAM_DELTA",
+  STREAM_DONE = "STREAM_DONE",
+  STREAM_ERROR = "STREAM_ERROR",
+}
+
 // Map each module to its valid event type enum
 export interface ModuleEventTypeMap {
   [Module.APP]: never; // No events currently emitted from APP module
   [Module.SYSTEM]: SystemEventType;
   [Module.DROP_ZONE]: DropZoneEventType;
   [Module.SETTING]: SettingsEventType;
+  [Module.JOBS]: JobEventType;
+  [Module.AI]: AiEventType;
   [Module.NOTE]: NoteEventType;
 }
 
@@ -77,6 +100,20 @@ export interface EventPayloadMap {
       language: string;
       lastUpdated: string;
     };
+  };
+
+  // Job events (Process Manager)
+  [Module.JOBS]: {
+    [JobEventType.JOB_UPDATED]: Job;
+    [JobEventType.JOB_PROGRESS]: JobProgressEvent;
+    [JobEventType.JOBS_CHANGED]: Job[];
+  };
+
+  // AI streaming events
+  [Module.AI]: {
+    [AiEventType.STREAM_DELTA]: AiStreamDelta;
+    [AiEventType.STREAM_DONE]: AiStreamEnd;
+    [AiEventType.STREAM_ERROR]: AiStreamEnd;
   };
 
   // Note events (example feature)
@@ -202,5 +239,7 @@ export const EventType = {
   ...SystemEventType,
   ...DropZoneEventType,
   ...SettingsEventType,
+  ...JobEventType,
+  ...AiEventType,
   ...NoteEventType,
 } as const;

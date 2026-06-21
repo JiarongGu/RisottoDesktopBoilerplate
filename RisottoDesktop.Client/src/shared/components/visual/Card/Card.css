@@ -1,0 +1,39 @@
+.vc-card {
+  background: var(--color-bg-container, var(--color-bg));
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius, 6px);
+  overflow: hidden;
+}
+
+.vc-card--interactive {
+  cursor: pointer;
+  transition: border-color var(--vc-motion, 0.15s) ease, box-shadow var(--vc-motion, 0.15s) ease;
+}
+
+.vc-card--interactive:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-1, 0 1px 4px rgba(0, 0, 0, 0.12));
+}
+
+.vc-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vc-s2, 8px);
+  padding: var(--vc-s2, 8px) var(--vc-s3, 12px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.vc-card__title {
+  font-size: var(--vc-fs-body, 14px);
+  font-weight: 600;
+}
+
+.vc-card__extra {
+  font-size: var(--vc-fs-sm, 12px);
+}
+
+.vc-card__body {
+  padding: var(--vc-s3, 12px);
+  font-size: var(--vc-fs-body, 14px);
+}

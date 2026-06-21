@@ -1,0 +1,47 @@
+.vc-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: var(--vc-fs-body);
+  line-height: 1.5;
+  color: var(--color-text-base);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-base);
+  outline: none;
+  transition: border-color var(--vc-t-fast) var(--vc-ease),
+    box-shadow var(--vc-t-fast) var(--vc-ease);
+}
+
+.vc-textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.vc-textarea:hover:not(.vc-textarea--disabled) {
+  border-color: var(--color-primary);
+}
+
+.vc-textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.vc-textarea--invalid {
+  border-color: var(--color-error);
+}
+
+.vc-textarea--invalid:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-error) 18%, transparent);
+}
+
+.vc-textarea--mono {
+  font-family: var(--vc-font-mono);
+}
+
+.vc-textarea--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--color-bg-spotlight);
+}

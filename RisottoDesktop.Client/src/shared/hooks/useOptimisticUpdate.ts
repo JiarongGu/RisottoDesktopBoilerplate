@@ -99,11 +99,11 @@ export function useOptimisticUpdate<TData = any, TFetchParams = void>(
     fetchFn,
     onMismatch,
     verificationDelay = 50,
-    enableLogging = process.env.NODE_ENV === 'development',
+    enableLogging = import.meta.env.DEV,
     normalizeForComparison,
   } = config;
 
-  const verificationTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const verificationTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /**
    * Verify the expected result matches backend after a delay

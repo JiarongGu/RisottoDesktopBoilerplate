@@ -12,26 +12,27 @@ import {
  * Unwraps event payload for convenience
  *
  * STRONGLY TYPED:
- * - eventType must match the Module (e.g., ModEventType for Module.MOD)
+ * - eventType must match the Module (e.g. NoteEventType for Module.NOTE)
  * - No string literals allowed
  * - TypeScript enforces correct module + event type combinations
  *
  * @example
  * ```tsx
- * // âœ?CORRECT: Module.MOD requires ModEventType
- * useEventSubscription(Module.MOD, ModEventType.REFRESHED, () => {
- *    *   loadMods();
+ * // GOOD - Module.NOTE requires a NoteEventType
+ * useEventSubscription(Module.NOTE, NoteEventType.UPDATED, () => {
+ *   loadNotes();
  * });
  *
- * // âœ?With payload - type-safe!
- * useEventSubscription(Module.TASK_QUEUE, TaskQueueEventType.PROGRESS, (progress) => {
- *    * });
+ * // GOOD - payload is type-safe
+ * useEventSubscription(Module.JOBS, JobEventType.JOB_PROGRESS, (payload) => {
+ *   setProgress(payload.progress);
+ * });
  *
- * // â?WRONG: String literals not allowed
- * useEventSubscription(Module.MOD, 'REFRESHED', () => { ... }); // TS Error!
+ * // BAD - string literals are not allowed
+ * useEventSubscription(Module.NOTE, 'UPDATED', () => {}); // TS Error!
  *
- * // â?WRONG: Mismatched module and event type
- * useEventSubscription(Module.MOD, TaskQueueEventType.PROGRESS, () => { ... }); // TS Error!
+ * // BAD - mismatched module and event type
+ * useEventSubscription(Module.NOTE, JobEventType.JOB_PROGRESS, () => {}); // TS Error!
  * ```
  */
 export function useEventSubscription<
@@ -53,6 +54,6 @@ export function useEventSubscription<
     const unsubscribe = eventBus.subscribe(module, eventType, wrappedHandler);
 
     return unsubscribe;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [module, eventType, ...deps]);
 }

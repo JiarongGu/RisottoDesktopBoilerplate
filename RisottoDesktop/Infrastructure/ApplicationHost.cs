@@ -1,8 +1,15 @@
+using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Extensions.DependencyInjection;
 using RisottoDesktop.Modules.Core;
 using RisottoDesktop.Modules.System;
 using RisottoDesktop.Modules.Note;
+using RisottoDesktop.Modules.Jobs;
+using RisottoDesktop.Modules.Jobs.Services;
+using RisottoDesktop.Modules.Download;
+using RisottoDesktop.Modules.SqliteAdmin;
+using RisottoDesktop.Modules.Update;
+using RisottoDesktop.Modules.Ai;
 using RisottoDesktop.Modules.Fluent;
 using RisottoDesktop.Modules.Fluent.Services;
 using RisottoDesktop.Modules.Core.Services;
@@ -203,6 +210,7 @@ public class ApplicationHost
     /// </summary>
     private async void OnFormLoad(object? sender, EventArgs e)
     {
+        var startupTimer = Stopwatch.StartNew();
         try
         {
             _logger.Info("Form loaded, initializing components...", "Host");
@@ -216,22 +224,42 @@ public class ApplicationHost
             // Run database migrations so the workspace schema is current before any
             // repository touches the database.
             await RunDatabaseMigrationsAsync();
+            Console.WriteLine($"[Startup] Migrations done at {startupTimer.ElapsedMilliseconds}ms");
 
             // Configure global MessageDispatcher pipeline (singleton, shared across all sessions)
             _logger.Info("Configuring global message dispatcher...", "Host");
             ConfigureMessagePipeline();
 
-            // Perform eager loading (startup cache-warming hook)
-            await PerformEagerLoadingAsync();
+            // Re-queue any jobs interrupted by the previous close/crash (Process Manager continuity).
+            await ResumeInterruptedJobsAsync();
+
+            // Build the splash progress reporter HERE, on the UI thread, so its callback marshals
+            // splash updates back to the UI thread even though eager-loading runs on the pool below.
+            var eagerProgress = new Progress<EagerLoadingProgress>(p =>
+            {
+                _splashScreenPanel?.UpdateStatus(p.Operation);
+                _logger.Verbose($"Eager loading: {p.Operation} ({p.Percent}%)", "Host");
+            });
+
+            // Overlap the two big remaining costs: cache-warming (eager load) and the WebView2
+            // controller spawn (session create) are independent, so run them concurrently instead
+            // of serially — wall-clock becomes max() rather than sum(). Eager-load is offloaded to
+            // the pool so it never competes with the UI thread driving the controller spawn.
+            var eagerTask = Task.Run(() => PerformEagerLoadingAsync(eagerProgress));
 
             // Get Session Manager from DI
             _logger.Info("Getting session manager from DI...", "Host");
             _sessionManager = _serviceProvider.GetRequiredService<IWebViewSessionManager>();
 
-            // Create main WebView session
+            // Create main WebView session (awaits the prewarmed WebView2 environment)
             await CreateMainSessionAsync();
+            Console.WriteLine($"[Startup] WebView session ready at {startupTimer.ElapsedMilliseconds}ms");
+
+            // Make sure eager-loading finished too before declaring startup complete.
+            await eagerTask;
 
             _performanceMonitor.StopOperation("WebView2.Initialize");
+            Console.WriteLine($"[Startup] All components initialized at {startupTimer.ElapsedMilliseconds}ms");
 
             // Subscribe to window state reset events
             var eventBus = _serviceProvider.GetRequiredService<IEventBus>();
@@ -446,6 +474,20 @@ public class ApplicationHost
         // Database layer (FluentMigrator + SQLite). Workspace-scoped, not profile-scoped.
         services.AddFluentMigrationServices();
 
+        // Process system: durable job queue (Process Manager) + HTTP download service.
+        // Feature modules contribute job handlers via services.AddJobHandler<T>().
+        services.AddJobServices();
+        services.AddDownloadServices();
+
+        // Built-in SQLite management UI (read-only DB inspector).
+        services.AddSqliteAdminServices();
+
+        // Two-phase staged auto-update.
+        services.AddUpdateServices();
+
+        // AI engine (cloud LLM providers + chat + endpoint registry).
+        services.AddAiServices();
+
         // Example feature module (boilerplate). Replace/extend with your own modules.
         services.AddNoteServices();
 
@@ -472,6 +514,24 @@ public class ApplicationHost
     }
 
     /// <summary>
+    /// Re-queue jobs that were running/queued when the app last closed, so the durable job queue
+    /// (Process Manager) resumes work after a restart or crash.
+    /// </summary>
+    private async Task ResumeInterruptedJobsAsync()
+    {
+        try
+        {
+            var jobService = _serviceProvider.GetRequiredService<IJobService>();
+            await jobService.ResumeInterruptedAsync();
+        }
+        catch (Exception ex)
+        {
+            // Non-critical — a failed resume shouldn't block startup.
+            _logger.Warn($"Resuming interrupted jobs failed (non-critical): {ex.Message}", "Host");
+        }
+    }
+
+    /// <summary>
     /// Configure the global singleton message dispatcher pipeline
     /// </summary>
     private void ConfigureMessagePipeline()
@@ -491,6 +551,19 @@ public class ApplicationHost
         // Register global facade handlers
         dispatcher.UseSettingsFacade(_serviceProvider);
         dispatcher.UseSystemFacade(_serviceProvider);
+
+        // Process system (durable jobs + downloads).
+        dispatcher.UseJobFacade(_serviceProvider);
+        dispatcher.UseDownloadFacade(_serviceProvider);
+
+        // Built-in SQLite management UI.
+        dispatcher.UseSqliteAdminFacade(_serviceProvider);
+
+        // Two-phase staged auto-update.
+        dispatcher.UseUpdateFacade(_serviceProvider);
+
+        // AI engine.
+        dispatcher.UseAiFacade(_serviceProvider);
 
         // Example feature module (boilerplate). Replace/extend with your own modules.
         dispatcher.UseNoteFacade(_serviceProvider);
@@ -517,29 +590,18 @@ public class ApplicationHost
 
 
     /// <summary>
-    /// Perform eager loading operations during startup
+    /// Perform eager loading operations during startup (startup cache-warming hook).
+    /// Runs on a thread-pool thread, overlapped with the WebView2 controller spawn; the supplied
+    /// progress reporter marshals splash updates back to the UI thread.
     /// </summary>
-    private async Task PerformEagerLoadingAsync()
+    private async Task PerformEagerLoadingAsync(IProgress<EagerLoadingProgress> progress)
     {
         _logger.Info("Starting eager loading...", "Host");
 
         try
         {
             var eagerLoadingService = _serviceProvider.GetRequiredService<IEagerLoadingService>();
-
-            // Create progress handler for splash screen updates
-            var progress = new Progress<EagerLoadingProgress>(p =>
-            {
-                if (_splashScreenPanel != null)
-                {
-                    _splashScreenPanel.UpdateStatus(p.Operation);
-                }
-                _logger.Verbose($"Eager loading: {p.Operation} ({p.Percent}%)", "Host");
-            });
-
-            // Perform eager loading
             await eagerLoadingService.EagerLoadAsync(progress);
-
             _logger.Info("Eager loading completed", "Host");
         }
         catch (Exception ex)

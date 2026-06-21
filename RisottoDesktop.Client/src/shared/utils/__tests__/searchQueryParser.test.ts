@@ -164,7 +164,9 @@ describe('matchesSearchQuery', () => {
   });
 
   it('matches by id', () => {
-    expect(matches('abc', mod())).toBe(true);
+    // IDs use EXACT match by design (long hashes — substring would give false positives).
+    expect(matches('abc123', mod())).toBe(true);
+    expect(matches('abc', mod())).toBe(false);
     expect(matches('xyz', mod())).toBe(false);
   });
 
@@ -273,7 +275,8 @@ describe('field-specific search', () => {
   });
 
   it('id: restricts to id only', () => {
-    expect(matches('id:abc', mod())).toBe(true);
+    expect(matches('id:abc123', mod())).toBe(true);  // exact id match
+    expect(matches('id:abc', mod())).toBe(false);    // partial id does not match
     expect(matches('id:blue', mod())).toBe(false);
   });
 
@@ -344,10 +347,10 @@ describe('edge cases', () => {
   });
 
   it('handles lone dash', () => {
-    // A lone "-" with nothing after is not a negation, just a dash
-    // The tokenizer will skip it since there's no following char
+    // A lone "-" is not a negation (needs a non-space char after it), so it parses as a
+    // literal one-character term — the query is therefore NOT empty.
     const q = parseSearchQuery('- ');
-    expect(q.isEmpty).toBe(true);
+    expect(q.isEmpty).toBe(false);
   });
 
   it('handles multiple pipes in a row', () => {

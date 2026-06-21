@@ -12,7 +12,9 @@
       "Bash(npm --version)",
       "Bash(npx tsc:*)",
       "Bash(git init *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(grep -iE \"node_modules/|/bin/|/obj/|wwwroot/|/build/|publish/|\\\\.db$\")",
+      "Bash(git commit -m ' *)"
     ]
   }
 }

@@ -1,10 +1,12 @@
 /**
- * Tests for BridgeService event batch unbundling
- * Verifies that batched events from backend are correctly unbundled
+ * Tests for BridgeService event batch unbundling.
+ * Verifies that a batched array of events from the backend is unbundled and emitted individually
+ * (mapped onto the boilerplate's NOTE and JOBS modules).
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { eventBus, Module, ModEventType, WorkflowEventType } from './eventBus';
+// Runner: Jest. describe/it/expect/beforeEach are Jest globals; alias `vi` to `jest`.
+const vi = jest;
+import { eventBus, Module, NoteEventType, JobEventType } from './eventBus';
 
 describe('BridgeService Batch Unbundling', () => {
   beforeEach(() => {
@@ -13,180 +15,100 @@ describe('BridgeService Batch Unbundling', () => {
   });
 
   it('should unbundle batched events and emit individually', () => {
-    // Arrange
-    const modHandler = vi.fn();
-    const workflowHandler = vi.fn();
+    const noteHandler = vi.fn();
+    const jobHandler = vi.fn();
 
-    eventBus.subscribe(Module.MOD, ModEventType.LOADED, modHandler);
-    eventBus.subscribe(Module.WORKFLOW, WorkflowEventType.PROGRESS, workflowHandler);
+    eventBus.subscribe(Module.NOTE, NoteEventType.CREATED, noteHandler);
+    eventBus.subscribe(Module.JOBS, JobEventType.JOB_PROGRESS, jobHandler);
 
-    // Simulate a batched event from backend
+    // A batched event array as the backend's EVENT_BUS/BATCH message carries it.
     const batchedPayload = [
-      {
-        module: 'MOD',
-        type: 'LOADED',
-        payload: { id: '123' },
-        profileId: null,
-      },
-      {
-        module: 'MOD',
-        type: 'LOADED',
-        payload: { id: '456' },
-        profileId: null,
-      },
-      {
-        module: 'WORKFLOW',
-        type: 'PROGRESS',
-        payload: { workflowId: 'wf-1', progress: 50 },
-        profileId: null,
-      },
+      { module: 'NOTE', type: 'CREATED', payload: { id: '123' } },
+      { module: 'NOTE', type: 'CREATED', payload: { id: '456' } },
+      { module: 'JOBS', type: 'JOB_PROGRESS', payload: { jobId: 'j-1', progress: 50 } },
     ];
 
-    // Act - simulate receiving batch from backend (what bridgeService does)
-    // In real code, this would be:
-    // if (module === "EVENT_BUS" && type === "BATCH" && Array.isArray(payload))
+    // What bridgeService does on module==="EVENT_BUS" && type==="BATCH".
     batchedPayload.forEach((event) => {
-      eventBus.emit({
-        module: event.module,
-        type: event.type,
-        payload: event.payload,
-      });
+      eventBus.emit({ module: event.module, type: event.type, payload: event.payload });
     });
 
-    // Assert
-    expect(modHandler).toHaveBeenCalledTimes(2);
-    expect(modHandler).toHaveBeenNthCalledWith(1, {
-      module: 'MOD',
-      type: 'LOADED',
-      payload: { id: '123' },
-    });
-    expect(modHandler).toHaveBeenNthCalledWith(2, {
-      module: 'MOD',
-      type: 'LOADED',
-      payload: { id: '456' },
-    });
+    expect(noteHandler).toHaveBeenCalledTimes(2);
+    expect(noteHandler).toHaveBeenNthCalledWith(1, { module: 'NOTE', type: 'CREATED', payload: { id: '123' } });
+    expect(noteHandler).toHaveBeenNthCalledWith(2, { module: 'NOTE', type: 'CREATED', payload: { id: '456' } });
 
-    expect(workflowHandler).toHaveBeenCalledTimes(1);
-    expect(workflowHandler).toHaveBeenCalledWith({
-      module: 'WORKFLOW',
-      type: 'PROGRESS',
-      payload: { workflowId: 'wf-1', progress: 50 },
-    });
+    expect(jobHandler).toHaveBeenCalledTimes(1);
+    expect(jobHandler).toHaveBeenCalledWith({ module: 'JOBS', type: 'JOB_PROGRESS', payload: { jobId: 'j-1', progress: 50 } });
   });
 
   it('should handle empty batch gracefully', () => {
-    // Arrange
     const handler = vi.fn();
-    eventBus.subscribe(Module.MOD, ModEventType.LOADED, handler);
+    eventBus.subscribe(Module.NOTE, NoteEventType.CREATED, handler);
 
-    // Act - simulate empty batch
-    const emptyBatch: any[] = [];
-    emptyBatch.forEach((event) => {
-      eventBus.emit(event);
-    });
+    const emptyBatch: Array<{ module: string; type: string; payload: unknown }> = [];
+    emptyBatch.forEach((event) => eventBus.emit(event));
 
-    // Assert
     expect(handler).not.toHaveBeenCalled();
   });
 
   it('should preserve event data during unbundling', () => {
-    // Arrange
     const handler = vi.fn();
-    eventBus.subscribe(Module.WORKFLOW, WorkflowEventType.PROGRESS, handler);
+    eventBus.subscribe(Module.JOBS, JobEventType.JOB_PROGRESS, handler);
 
     const complexPayload = {
-      workflowId: 'wf-complex-123',
+      jobId: 'job-complex-123',
       progress: 75,
       step: 'compress_folder',
-      metadata: {
-        name: 'Test Mod',
-        author: 'Test Author',
-        tags: ['tag1', 'tag2'],
-      },
+      metadata: { name: 'Test Note', author: 'Test Author', tags: ['tag1', 'tag2'] },
     };
 
-    // Act - simulate batched event with complex payload
-    const batch = [
-      {
-        module: 'WORKFLOW',
-        type: 'PROGRESS',
-        payload: complexPayload,
-        profileId: 'profile-789',
-      },
-    ];
-
-    batch.forEach((event) => {
-      eventBus.emit({
-        module: event.module,
-        type: event.type,
-        payload: event.payload,
-      });
+    [{ module: 'JOBS', type: 'JOB_PROGRESS', payload: complexPayload }].forEach((event) => {
+      eventBus.emit({ module: event.module, type: event.type, payload: event.payload });
     });
 
-    // Assert - complex payload should be preserved
-    expect(handler).toHaveBeenCalledWith({
-      module: 'WORKFLOW',
-      type: 'PROGRESS',
-      payload: complexPayload,
-    });
+    expect(handler).toHaveBeenCalledWith({ module: 'JOBS', type: 'JOB_PROGRESS', payload: complexPayload });
   });
 
   it('should handle large batches efficiently', () => {
-    // Arrange
     const handler = vi.fn();
-    eventBus.subscribe(Module.WORKFLOW, WorkflowEventType.PROGRESS, handler);
+    eventBus.subscribe(Module.JOBS, JobEventType.JOB_PROGRESS, handler);
 
-    // Create a large batch (simulate many events)
     const largeBatch = Array.from({ length: 100 }, (_, i) => ({
-      module: 'WORKFLOW',
-      type: 'PROGRESS',
-      payload: { workflowId: `wf-${i}`, progress: i },
-      profileId: null,
+      module: 'JOBS',
+      type: 'JOB_PROGRESS',
+      payload: { jobId: `j-${i}`, progress: i },
     }));
 
-    // Act - unbundle large batch
     largeBatch.forEach((event) => {
-      eventBus.emit({
-        module: event.module,
-        type: event.type,
-        payload: event.payload,
-      });
+      eventBus.emit({ module: event.module, type: event.type, payload: event.payload });
     });
 
-    // Assert
     expect(handler).toHaveBeenCalledTimes(100);
   });
 
   it('should handle mixed event types in single batch', () => {
-    // Arrange
-    const modLoadedHandler = vi.fn();
-    const modDeletedHandler = vi.fn();
-    const workflowHandler = vi.fn();
+    const noteCreatedHandler = vi.fn();
+    const noteDeletedHandler = vi.fn();
+    const jobHandler = vi.fn();
 
-    eventBus.subscribe(Module.MOD, ModEventType.LOADED, modLoadedHandler);
-    eventBus.subscribe(Module.MOD, ModEventType.DELETED, modDeletedHandler);
-    eventBus.subscribe(Module.WORKFLOW, WorkflowEventType.PROGRESS, workflowHandler);
+    eventBus.subscribe(Module.NOTE, NoteEventType.CREATED, noteCreatedHandler);
+    eventBus.subscribe(Module.NOTE, NoteEventType.DELETED, noteDeletedHandler);
+    eventBus.subscribe(Module.JOBS, JobEventType.JOB_PROGRESS, jobHandler);
 
-    // Act - mixed batch
     const mixedBatch = [
-      { module: 'MOD', type: 'LOADED', payload: { id: 'a' } },
-      { module: 'WORKFLOW', type: 'PROGRESS', payload: { workflowId: 'w1', progress: 10 } },
-      { module: 'MOD', type: 'DELETED', payload: { id: 'b' } },
-      { module: 'WORKFLOW', type: 'PROGRESS', payload: { workflowId: 'w2', progress: 20 } },
-      { module: 'MOD', type: 'LOADED', payload: { id: 'c' } },
+      { module: 'NOTE', type: 'CREATED', payload: { id: 'a' } },
+      { module: 'JOBS', type: 'JOB_PROGRESS', payload: { jobId: 'w1', progress: 10 } },
+      { module: 'NOTE', type: 'DELETED', payload: { id: 'b' } },
+      { module: 'JOBS', type: 'JOB_PROGRESS', payload: { jobId: 'w2', progress: 20 } },
+      { module: 'NOTE', type: 'CREATED', payload: { id: 'c' } },
     ];
 
     mixedBatch.forEach((event) => {
-      eventBus.emit({
-        module: event.module,
-        type: event.type,
-        payload: event.payload,
-      });
+      eventBus.emit({ module: event.module, type: event.type, payload: event.payload });
     });
 
-    // Assert
-    expect(modLoadedHandler).toHaveBeenCalledTimes(2);
-    expect(modDeletedHandler).toHaveBeenCalledTimes(1);
-    expect(workflowHandler).toHaveBeenCalledTimes(2);
+    expect(noteCreatedHandler).toHaveBeenCalledTimes(2);
+    expect(noteDeletedHandler).toHaveBeenCalledTimes(1);
+    expect(jobHandler).toHaveBeenCalledTimes(2);
   });
 });

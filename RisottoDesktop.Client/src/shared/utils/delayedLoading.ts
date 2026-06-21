@@ -27,7 +27,7 @@ export async function executeWithDelayedLoading<T>(
   setLoading: (loading: boolean) => void,
   delayMs: number = 100
 ): Promise<T> {
-  let loadingTimeout: NodeJS.Timeout | undefined;
+  let loadingTimeout: ReturnType<typeof setTimeout> | undefined;
   let loadingWasSet = false;
 
   try {

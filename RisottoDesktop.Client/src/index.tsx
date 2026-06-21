@@ -3,6 +3,13 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import { installDevInterceptor } from './shared/services/devInterceptor';
+
+// Dev-only: expose window.__app + record IPC/event traffic for the DevTools panel and CDP toolkit.
+// Tree-shaken out of production builds (import.meta.env.DEV is statically false there).
+if (import.meta.env.DEV) {
+  installDevInterceptor();
+}
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

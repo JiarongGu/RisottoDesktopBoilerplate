@@ -44,6 +44,11 @@ public static class CoreServiceExtensions
         AddSingleton<IWorkspaceContext, DefaultWorkspaceContext>(services);
         AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>(services);
 
+        // Secret handling: DPAPI primitive + general-purpose encrypted (scope,id)->value store.
+        // Feature stores reuse these instead of calling ProtectedData directly.
+        AddSingleton<ISecretProtector, DpapiSecretProtector>(services);
+        AddSingleton<ISecretStore, SecretStore>(services);
+
         // Path helper for relative path conversion (ensures portability)
         AddSingleton<IPathHelper, PathHelper>(services);
 

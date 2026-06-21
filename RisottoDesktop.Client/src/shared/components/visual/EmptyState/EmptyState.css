@@ -1,0 +1,30 @@
+.vc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vc-s2, 8px);
+  padding: var(--vc-s5, 32px) var(--vc-s3, 12px);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.vc-empty__icon {
+  font-size: 32px;
+  opacity: 0.6;
+}
+
+.vc-empty__title {
+  font-size: var(--vc-fs-body, 14px);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vc-empty__desc {
+  font-size: var(--vc-fs-sm, 12px);
+  max-width: 360px;
+}
+
+.vc-empty__action {
+  margin-top: var(--vc-s2, 8px);
+}

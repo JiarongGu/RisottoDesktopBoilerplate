@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import viteTsconfigPaths from 'vite-tsconfig-paths';
 import checker from 'vite-plugin-checker';
 import path from 'path';
 
@@ -8,8 +7,9 @@ import path from 'path';
 export default defineConfig({
   base: 'https://app.local/',
   plugins: [
-    react(),
-    viteTsconfigPaths(),
+    // Vite uses esbuild for TS/JSX — tell its React plugin to ignore the babel.config.cjs that
+    // exists purely for Jest, so the two toolchains don't interfere.
+    react({ babel: { babelrc: false, configFile: false } }),
     checker({
       typescript: true,
       overlay: {
@@ -38,11 +38,16 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
       },
       output: {
-        // Split vendor chunks for better caching
-        manualChunks: {
-          'antd': ['antd'],
-          'react-vendor': ['react', 'react-dom'],
-          'i18n': ['i18next', 'react-i18next'],
+        // Split vendor chunks for better caching. Function form (Vite 8 / rolldown wants a
+        // function, not an object).
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('antd') || id.includes('@ant-design') || id.includes('@rc-component') || id.includes('rc-')) {
+            return 'antd';
+          }
+          if (id.includes('react-dom') || /[\\/]react[\\/]/.test(id)) return 'react-vendor';
+          if (id.includes('i18next')) return 'i18n';
+          return undefined;
         },
       },
     },

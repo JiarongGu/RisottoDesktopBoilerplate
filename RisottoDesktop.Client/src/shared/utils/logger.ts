@@ -20,7 +20,7 @@ export type LogLevelName = 'ALL' | 'VERBOSE' | 'DEBUG' | 'INFO' | 'WARN' | 'ERRO
  */
 export class Logger {
   // Default to INFO in development, WARN in production
-  private currentLevel: LogLevel = process.env.NODE_ENV === 'development' ? LogLevel.INFO : LogLevel.WARN;
+  private currentLevel: LogLevel = import.meta.env.DEV ? LogLevel.INFO : LogLevel.WARN;
   private isInitialized = false;
   private persistToBackend = false; // Whether to send logs to backend for persistence
 

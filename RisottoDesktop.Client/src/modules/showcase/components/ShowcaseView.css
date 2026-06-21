@@ -1,0 +1,38 @@
+.showcase {
+  padding: 16px;
+  overflow-y: auto;
+  height: 100%;
+  font-size: 14px;
+}
+
+.showcase__heading {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.showcase__section {
+  margin-bottom: 24px;
+}
+
+.showcase__section-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  margin: 0 0 8px;
+}
+
+.showcase__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.showcase__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}

@@ -1,54 +1,102 @@
-// Auto-update functionality implementation
+// Two-phase staged-update apply (launcher side). See updater.h.
 #include "updater.h"
 #include <windows.h>
-#include <winhttp.h>
 #include <shlwapi.h>
+#include <shellapi.h>
 #include <string>
-#include <fstream>
 
-#pragma comment(lib, "winhttp.lib")
 #pragma comment(lib, "shlwapi.lib")
+#pragma comment(lib, "shell32.lib")
 
-constexpr auto UPDATE_CHECK_URL = L"https://your-update-server.com/version.json";
-constexpr auto CURRENT_VERSION = L"1.0.0";
+// The launcher's own file name — never overwrite it from staged content (it's running / locked, and
+// the staged manifest excludes it by construction).
+static const wchar_t* LAUNCHER_EXE_NAME = L"RisottoDesktop.Launcher.exe";
 
-// Parse version string (simple comparison)
-int CompareVersions(const std::wstring& v1, const std::wstring& v2)
+static std::wstring JoinPath(const std::wstring& a, const std::wstring& b)
 {
-    // Simple lexicographic comparison for now
-    // You can implement proper semver comparison if needed
-    return v1.compare(v2);
+    if (a.empty()) return b;
+    if (a.back() == L'\\' || a.back() == L'/') return a + b;
+    return a + L"\\" + b;
 }
 
-// Check for application updates
-bool CheckForUpdates(const std::wstring& appDirectory)
+// Recursively copy the contents of srcDir over dstDir, skipping a file named skipName at the top level.
+static bool CopyTreeOverlay(const std::wstring& srcDir, const std::wstring& dstDir,
+                            const std::wstring& skipName)
 {
-    // TODO: Implement update checking logic
-    // For now, just return true (no updates)
+    std::wstring pattern = JoinPath(srcDir, L"*");
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileW(pattern.c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return true; // empty / nothing to copy
 
-    // Pseudocode for future implementation:
-    // 1. HTTP GET to UPDATE_CHECK_URL
-    // 2. Parse JSON response for latest version
-    // 3. Compare with CURRENT_VERSION
-    // 4. If newer version available:
-    //    - Prompt user
-    //    - Download update package
-    //    - Extract to temp directory
-    //    - Replace RisottoDesktop.dll (not the launcher itself!)
-    //    - Restart application
+    bool ok = true;
+    do
+    {
+        const std::wstring name = fd.cFileName;
+        if (name == L"." || name == L"..") continue;
 
-    return true;
+        const std::wstring src = JoinPath(srcDir, name);
+        const std::wstring dst = JoinPath(dstDir, name);
+
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        {
+            CreateDirectoryW(dst.c_str(), nullptr);
+            if (!CopyTreeOverlay(src, dst, L"")) ok = false; // skipName only applies at top level
+        }
+        else
+        {
+            // Never overwrite the running launcher.
+            if (!skipName.empty() && _wcsicmp(name.c_str(), skipName.c_str()) == 0) continue;
+            if (!CopyFileW(src.c_str(), dst.c_str(), FALSE))
+            {
+                OutputDebugStringW((L"[Launcher] Failed to copy: " + dst + L"\n").c_str());
+                ok = false;
+            }
+        }
+    } while (FindNextFileW(h, &fd));
+
+    FindClose(h);
+    return ok;
 }
 
-// Download and apply an update
-bool DownloadAndApplyUpdate(const std::wstring& updateUrl, const std::wstring& appDirectory)
+// Best-effort recursive delete of a directory (used to clear the .update folder after applying).
+static void RemoveDirRecursive(const std::wstring& dir)
 {
-    // TODO: Implement update download and application
-    // This would:
-    // 1. Download the update package (zip file)
-    // 2. Extract to temp directory
-    // 3. Replace RisottoDesktop.dll and other files
-    // 4. Keep launcher.exe unchanged (so it can continue updating)
+    // SHFileOperation needs a double-null-terminated path.
+    std::wstring from = dir;
+    from.push_back(L'\0');
+    from.push_back(L'\0');
 
-    return false;
+    SHFILEOPSTRUCTW op{};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_NO_UI | FOF_NOCONFIRMATION | FOF_SILENT;
+    SHFileOperationW(&op);
+}
+
+bool ApplyStagedUpdateIfPresent(const std::wstring& installDir)
+{
+    const std::wstring updateDir = JoinPath(installDir, L".update");
+    const std::wstring stagedDir = JoinPath(updateDir, L"staged");
+    const std::wstring readyFile = JoinPath(updateDir, L"ready.json");
+
+    // The signal to apply is ready.json (written LAST by the app, after SHA-256 verification).
+    if (!PathFileExistsW(readyFile.c_str())) return false;
+    if (!PathFileExistsW(stagedDir.c_str()))
+    {
+        // ready.json without staged content — inconsistent; clear and skip.
+        RemoveDirRecursive(updateDir);
+        return false;
+    }
+
+    OutputDebugStringW(L"[Launcher] Applying staged update...\n");
+
+    // Overlay staged files onto the install dir, never touching the launcher itself.
+    bool ok = CopyTreeOverlay(stagedDir, installDir, LAUNCHER_EXE_NAME);
+
+    // Clear staging regardless: a partial apply that re-runs every launch is worse than one attempt.
+    // (A failed copy still leaves the previous, working files in place for the unchanged ones.)
+    RemoveDirRecursive(updateDir);
+
+    OutputDebugStringW(ok ? L"[Launcher] Update applied.\n" : L"[Launcher] Update applied with errors.\n");
+    return ok;
 }

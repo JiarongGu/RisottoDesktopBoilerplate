@@ -1,0 +1,106 @@
+.vc-btn {
+  /* bare-button reset */
+  appearance: none;
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-base);
+  font-size: var(--vc-fs-body);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background var(--vc-t-fast) var(--vc-ease),
+    border-color var(--vc-t-fast) var(--vc-ease),
+    color var(--vc-t-fast) var(--vc-ease),
+    filter var(--vc-t-fast) var(--vc-ease);
+
+  /* Tone → a single base color var the variants reference. */
+  --vc-b: var(--color-primary);
+}
+
+.vc-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg-base), 0 0 0 4px var(--color-primary);
+}
+
+/* Tones */
+.vc-btn--primary { --vc-b: var(--color-primary); }
+.vc-btn--neutral { --vc-b: var(--color-text-secondary); }
+.vc-btn--danger { --vc-b: var(--color-error); }
+.vc-btn--success { --vc-b: var(--color-success); }
+
+/* Sizes — compact (desktop app, sometimes in a small window) */
+.vc-btn--md { height: 28px; padding: 0 12px; }
+.vc-btn--sm { height: 24px; padding: 0 9px; font-size: var(--vc-fs-sm); }
+
+.vc-btn--icon-only.vc-btn--md { width: 28px; padding: 0; }
+.vc-btn--icon-only.vc-btn--sm { width: 24px; padding: 0; }
+
+.vc-btn--block { width: 100%; }
+
+/* Variants */
+.vc-btn--solid {
+  background: var(--vc-b);
+  border-color: var(--vc-b);
+  color: #fff;
+}
+.vc-btn--solid:hover:not(:disabled) { filter: brightness(1.1); }
+.vc-btn--solid:active:not(:disabled) { filter: brightness(0.94); }
+
+.vc-btn--soft {
+  background: color-mix(in srgb, var(--vc-b) 16%, transparent);
+  color: var(--vc-b);
+}
+.vc-btn--soft:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vc-b) 26%, transparent);
+}
+
+.vc-btn--outline {
+  background: transparent;
+  color: var(--vc-b);
+  border-color: color-mix(in srgb, var(--vc-b) 45%, var(--color-border-base));
+}
+.vc-btn--outline:hover:not(:disabled) {
+  border-color: var(--vc-b);
+  background: color-mix(in srgb, var(--vc-b) 8%, transparent);
+}
+
+.vc-btn--ghost {
+  background: transparent;
+  color: var(--color-text-base);
+}
+.vc-btn--ghost:hover:not(:disabled) {
+  background: var(--color-bg-spotlight);
+  color: var(--vc-b);
+}
+
+.vc-btn--text {
+  background: transparent;
+  color: var(--vc-b);
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.vc-btn--text:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vc-b) 10%, transparent);
+}
+
+.vc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vc-btn__icon {
+  display: inline-flex;
+  font-size: var(--vc-fs-body);
+}
+
+.vc-btn__spin {
+  display: inline-flex;
+}

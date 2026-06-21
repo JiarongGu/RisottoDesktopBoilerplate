@@ -4,6 +4,11 @@ import { Layout, Button } from "antd";
 import {
   FileTextOutlined,
   SettingOutlined,
+  DatabaseOutlined,
+  UnorderedListOutlined,
+  BugOutlined,
+  AppstoreOutlined,
+  MessageOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import "./AppHeader.css";
@@ -29,6 +34,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   const tabs: TabItem[] = [
     { key: "notes", icon: <FileTextOutlined />, label: t("header.tabs.notes") },
+    { key: "chat", icon: <MessageOutlined />, label: t("header.tabs.chat") },
+    { key: "tasks", icon: <UnorderedListOutlined />, label: t("header.tabs.tasks") },
+    { key: "database", icon: <DatabaseOutlined />, label: t("header.tabs.database") },
+    // DevTools tab is dev-only (the interceptor it reads is only installed in dev).
+    ...(import.meta.env.DEV
+      ? [
+          { key: "devtools", icon: <BugOutlined />, label: t("header.tabs.devtools") },
+          { key: "showcase", icon: <AppstoreOutlined />, label: t("header.tabs.showcase") },
+        ]
+      : []),
     {
       key: "settings",
       icon: <SettingOutlined />,

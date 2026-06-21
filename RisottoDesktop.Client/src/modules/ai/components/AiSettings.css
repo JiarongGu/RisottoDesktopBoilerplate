@@ -1,0 +1,27 @@
+.ai-settings {
+  font-size: 14px;
+  max-width: 720px;
+}
+
+.ai-settings__title {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.ai-settings__subtitle {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  margin: 20px 0 8px;
+}
+
+.ai-settings__form {
+  width: 100%;
+  max-width: 420px;
+}
+
+.ai-settings__form .ant-input,
+.ai-settings__provider {
+  width: 100%;
+}

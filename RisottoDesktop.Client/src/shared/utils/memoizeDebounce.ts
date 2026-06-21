@@ -1,6 +1,6 @@
 import { debounce as lodashDebounce, DebounceSettings, DebouncedFunc } from 'lodash-es';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type AnyFunction = (...args: any[]) => any;
 
 export interface MemoizeDebouncedFunction<F extends AnyFunction> {

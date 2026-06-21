@@ -37,7 +37,7 @@ i18n
   .init({
     lng: DEFAULT_LANGUAGE,
     fallbackLng: DEFAULT_LANGUAGE,
-    debug: process.env.NODE_ENV === 'development',
+    debug: import.meta.env.DEV,
 
     // Default namespace
     ns: ['translation'],

@@ -7,6 +7,14 @@ import { AppHeader } from "./modules/core/components/layout/AppHeader";
 import { AppStatusBar } from "./modules/core/components/layout/AppStatusBar";
 import { NotesView } from "./modules/note";
 import { SettingsView } from "./modules/setting/components/SettingsView";
+import { ProcessManagerPanel } from "./modules/jobs";
+import { AiScreen } from "./modules/ai";
+import { SqliteAdminPanel } from "./modules/sqliteAdmin";
+import { DevToolsPanel } from "./modules/devtools";
+import { ShowcaseView } from "./modules/showcase";
+import { UpdateDialog } from "./modules/update";
+import { updateService } from "./shared/services/ipc";
+import { UpdateInfo } from "./shared/types/update.types";
 import { AnnotationProvider } from "./shared/components/common/TooltipSystem";
 import {
   SlideInScreenProvider,
@@ -34,6 +42,7 @@ const AppContent: React.FC = () => {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState("notes");
   const [shortcutsDialogVisible, setShortcutsDialogVisible] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo>();
 
   // Get slide-in screen controls
   const { openScreen, closeScreen, closeAllScreens, screens } =
@@ -72,6 +81,18 @@ const AppContent: React.FC = () => {
   // Global bridge: backend progress events → task status bar
   useEffect(() => initTaskEventBridge(), []);
 
+  // Startup auto-check for application updates (non-blocking; silent if none/offline).
+  useEffect(() => {
+    void updateService
+      .check()
+      .then((info) => {
+        if (info.available) setUpdateInfo(info);
+      })
+      .catch(() => {
+        /* update check is best-effort */
+      });
+  }, []);
+
   // Initialize keyboard shortcuts
   useEffect(() => {
     // Register global shortcuts
@@ -108,6 +129,11 @@ const AppContent: React.FC = () => {
         <Layout className="app-content-layout">
           <Content className="app-content">
             {selectedTab === "notes" && <NotesView />}
+            {selectedTab === "chat" && <AiScreen />}
+            {selectedTab === "tasks" && <ProcessManagerPanel />}
+            {selectedTab === "database" && <SqliteAdminPanel />}
+            {selectedTab === "devtools" && import.meta.env.DEV && <DevToolsPanel />}
+            {selectedTab === "showcase" && import.meta.env.DEV && <ShowcaseView />}
             {selectedTab === "settings" && <SettingsView />}
           </Content>
         </Layout>
@@ -125,6 +151,15 @@ const AppContent: React.FC = () => {
 
       {/* Slide-in Screen Manager */}
       <SlideInScreenManager />
+
+      {/* Auto-update prompt (shown when startup check finds a newer release) */}
+      {updateInfo && (
+        <UpdateDialog
+          visible={!!updateInfo}
+          info={updateInfo}
+          onClose={() => setUpdateInfo(undefined)}
+        />
+      )}
     </AnnotationProvider>
   );
 };

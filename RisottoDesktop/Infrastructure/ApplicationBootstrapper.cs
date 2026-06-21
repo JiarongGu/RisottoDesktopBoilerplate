@@ -1,5 +1,6 @@
 using RisottoDesktop.Modules.Core.Helpers;
 using RisottoDesktop.Modules.Core.Models;
+using RisottoDesktop.Modules.Core.WebView;
 
 namespace RisottoDesktop.Infrastructure;
 
@@ -30,6 +31,11 @@ public static class ApplicationBootstrapper
 
         // Initialize WinForms
         InitializeWinForms();
+
+        // Start spawning the WebView2 browser process NOW (fire-and-forget). This is the single
+        // biggest cold-start win: the ~1–2s spawn overlaps DI build, migrations, and form creation
+        // instead of blocking first paint. The session awaits the same cached environment later.
+        WebView2EnvironmentPrewarmer.Begin(appEnv.BaseDirectory);
 
         // Create application host
         var host = new ApplicationHost(appEnv, _logger);

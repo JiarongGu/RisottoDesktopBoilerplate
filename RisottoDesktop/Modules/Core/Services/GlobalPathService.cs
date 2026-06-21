@@ -13,6 +13,7 @@ public interface IGlobalPathService
     string FrontendPath { get; }
     string FrontendIndexPath { get; }
     string LogsDirectory { get; }
+    string DownloadsDirectory { get; }
 
     void EnsureDirectoriesExist();
     string GetGlobalSettingsFilePath(string settingsFileName);
@@ -41,6 +42,9 @@ public class GlobalPathService : IGlobalPathService
 
     public string LogsDirectory => Path.Combine(BaseDataPath, "logs");
 
+    /// <summary>The one managed directory kept downloads live in (see DownloadService).</summary>
+    public string DownloadsDirectory => Path.Combine(BaseDataPath, "downloads");
+
     /// <summary>
     /// Ensure all standard global directories exist
     /// Creates directories if they don't exist
@@ -52,6 +56,7 @@ public class GlobalPathService : IGlobalPathService
         Directory.CreateDirectory(BaseDataPath);
         Directory.CreateDirectory(GlobalSettingsDirectory);
         Directory.CreateDirectory(LogsDirectory);
+        Directory.CreateDirectory(DownloadsDirectory);
     }
 
     /// <summary>

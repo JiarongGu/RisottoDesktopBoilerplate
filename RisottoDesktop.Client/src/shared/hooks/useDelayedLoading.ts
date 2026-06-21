@@ -22,7 +22,7 @@ import { useState, useRef, useCallback } from 'react';
  */
 export function useDelayedLoading(delayMs: number = 100) {
   const [loading, setLoading] = useState(false);
-  const loadingTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isProcessingRef = useRef(false);
 
   /**

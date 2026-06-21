@@ -40,12 +40,11 @@ int WINAPI wWinMain(
     std::wstring launcherDir = GetLauncherDirectory();
     std::wstring mainExePath = launcherDir + L"\\" + MAIN_EXE;
 
-    // Step 1: Check for updates (before loading the main app)
-    if (!CheckForUpdates(launcherDir))
-    {
-        // Update check failed or user cancelled
-        // Continue anyway - not critical
-    }
+    // Step 1: Apply any staged update BEFORE loading the main app. The app stages + verifies an
+    // update into {install}\.update\staged and writes ready.json; we (the launcher) apply it now,
+    // since the app can't replace its own running files. Fail-safe: errors still launch the current
+    // version.
+    ApplyStagedUpdateIfPresent(launcherDir);
 
     // Step 2: Verify .NET 10 runtime is installed
     if (!IsDotNetRuntimeInstalled())

@@ -29,49 +29,11 @@ public class WebViewInitializer
     {
         Console.WriteLine("[WebView2] Starting initialization...");
 
-        // Create user data folder for WebView2
-        var userDataFolder = Path.Combine(_baseDirectory, "data", "webview2");
-        Directory.CreateDirectory(userDataFolder);
-
-        // Create environment options for better performance
-        var options = new CoreWebView2EnvironmentOptions();
-        options.AdditionalBrowserArguments = "--enable-features=msWebView2EnableDraggableRegions " +
-                                             "--disable-features=msSmartScreenProtection " +
-                                             "--enable-gpu-rasterization " +
-                                             "--enable-zero-copy " +
-                                             "--enable-accelerated-2d-canvas " +
-                                             "--enable-hardware-overlays " +
-                                             "--force-color-profile=srgb " +
-                                             "--disable-background-timer-throttling " +
-                                             "--disable-renderer-backgrounding " +
-                                             "--disable-features=TranslateUI " +
-                                             "--disable-ipc-flooding-protection " +
-                                             "--disable-gpu-driver-bug-workarounds " +
-                                             "--disable-component-update " +
-                                             "--disable-default-apps " +
-                                             "--disable-domain-reliability " +
-                                             "--disable-sync " +
-                                             "--no-first-run " +
-                                             "--no-default-browser-check " +
-                                             "--disable-background-networking " +
-                                             "--disable-breakpad " +
-                                             // ENABLE V8 CODE CACHING - this is critical for fast subsequent loads!
-                                             // Code cache is stored in user data folder and persists between runs
-                                             "--enable-features=IsolatedCodeCache " +
-                                             // V8 JavaScript optimization flags:
-                                             // --no-lazy: Compile all functions immediately (not lazy)
-                                             // --always-opt: Always optimize (don't wait for hot code)
-                                             // --serialize-eager: Eagerly serialize code cache
-                                             // --max-old-space-size: Limit V8 memory
-                                             "--js-flags=--no-lazy --always-opt --serialize-eager --max-old-space-size=512 " +
-                                             "--enable-lazy-image-loading " +
-                                             "--enable-features=ScriptStreaming";
-
-        // Create WebView2 environment with performance options
-        var environment = await CoreWebView2Environment.CreateAsync(
-            browserExecutableFolder: null,
-            userDataFolder: userDataFolder,
-            options: options);
+        // Use the shared environment that ApplicationBootstrapper started prewarming right after
+        // WinForms init. If the prewarm already finished (the usual case), this awaits ≈0ms; the
+        // ~1–2s browser-process spawn has been overlapping the rest of startup. The browser flags
+        // and user-data folder are owned by the prewarmer (single source of truth).
+        var environment = await WebView2EnvironmentPrewarmer.GetAsync(_baseDirectory);
 
         // Initialize WebView2
         await _webView.EnsureCoreWebView2Async(environment);

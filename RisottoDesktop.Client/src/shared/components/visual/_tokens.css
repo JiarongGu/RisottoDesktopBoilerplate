@@ -1,0 +1,55 @@
+/**
+ * Design tokens for the visual (L1) component library.
+ *
+ * These CSS custom properties layer ON TOP of `src/styles/theme-colors.css`
+ * (the canonical --color-* / --border-radius-* / --shadow-* source). They add the
+ * spacing, motion, mono-font, and skeleton vars the atoms need, WITHOUT introducing a
+ * second color source of truth.
+ *
+ * Import ONCE, after theme-colors.css. The library barrel (visual/index.ts) imports it.
+ *
+ * STRICT: text font-size is 12px or 14px ONLY (see .claude/rules/ui-design-rules.md).
+ * Colors are ALWAYS var(--color-*). Decorative icon glyphs may use larger px.
+ */
+
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  /* Spacing scale (4px base) */
+  --vc-s1: 4px;
+  --vc-s2: 8px;
+  --vc-s3: 12px;
+  --vc-s4: 16px;
+  --vc-s5: 24px;
+  --vc-s6: 32px;
+
+  /* Font sizes — STRICT 12/14px only */
+  --vc-fs-body: 14px;
+  --vc-fs-sm: 12px;
+
+  /* Motion */
+  --vc-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --vc-t-fast: 0.12s;
+  --vc-t-base: 0.2s;
+
+  /* Monospace stack (regex / hashes / URLs) */
+  --vc-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+/* Skeleton shimmer surfaces — theme aware (derived from theme-colors vars) */
+:root,
+[data-theme="light"] {
+  --vc-skeleton-base: var(--color-bg-spotlight, #f0f0f0);
+  --vc-skeleton-sheen: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="dark"] {
+  --vc-skeleton-base: var(--color-bg-elevated, #262626);
+  --vc-skeleton-sheen: rgba(255, 255, 255, 0.08);
+}
+
+/* Global shimmer keyframe — defined once here (not per-component). */
+@keyframes vc-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

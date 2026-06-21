@@ -143,7 +143,7 @@ export function useStableRef(...values: unknown[]): { current: unknown } | { cur
         multiRef.current![index].current = value;
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, values);
 
   // Return the SAME ref object every render (never changes)
